@@ -38,6 +38,14 @@ class SncfClient(
             connection.readTimeout = TIMEOUT_MS
             val token = Base64.getEncoder().encodeToString("$apiKey:".toByteArray(Charsets.UTF_8))
             connection.setRequestProperty("Authorization", "Basic $token")
+            readResponse(connection)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    internal fun readResponse(connection: HttpURLConnection): SncfResponse =
+        try {
             when (connection.responseCode) {
                 HttpURLConnection.HTTP_OK ->
                     SncfResponse.Body(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
@@ -48,10 +56,7 @@ class SncfClient(
             }
         } catch (_: IOException) {
             SncfResponse.Offline
-        } finally {
-            connection.disconnect()
         }
-    }
 
     private companion object {
         const val TIMEOUT_MS = 10_000

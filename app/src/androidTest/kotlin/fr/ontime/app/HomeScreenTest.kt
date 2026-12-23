@@ -16,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.ontime.app.data.sncf.SncfSnapshot
+import fr.ontime.app.data.sncf.Trouble
 import fr.ontime.domain.Departure
 import fr.ontime.domain.Mode
 import fr.ontime.domain.Quality
@@ -50,6 +52,23 @@ class HomeScreenTest {
         cancelled = false,
         arrivalAt = Instant.parse("2026-10-09T07:09:00Z"),
     )
+
+    @Test
+    fun distinguishesQuotaFromNetworkAndClearsWarningOnRecovery() {
+        var current by mutableStateOf(
+            HomeState.Ready(
+                Selection(Status.Error), clock.instant(),
+                degraded = SncfSnapshot(Status.Error, trouble = Trouble.QUOTA),
+            ),
+        )
+        composeRule.setContent { OnTimeTheme { HomeScreen(current, trip, null, clock, {}, {}) } }
+        composeRule.onNodeWithText("Quota SNCF atteint").assertIsDisplayed()
+        composeRule.onNodeWithText("Tentative à 08:30").assertExists()
+        current = HomeState.Ready(Selection(Status.Available, departure), clock.instant())
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Quota SNCF atteint").assertDoesNotExist()
+        composeRule.onNodeWithText("Vérifié à 08:30").assertExists()
+    }
 
     @Test
     fun showsWhenToLeaveInPlainFrench() {

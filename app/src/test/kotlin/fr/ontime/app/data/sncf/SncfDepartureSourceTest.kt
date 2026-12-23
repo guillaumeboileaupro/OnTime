@@ -55,6 +55,41 @@ class SncfDepartureSourceTest {
         assertEquals(Status.Empty, source.fetch("a").status)
     }
 
+    @Test
+    fun `HTTP errors and timeout retain their causes without network access`() {
+        val client = SncfClient("fixture")
+        fun response(code: Int): SncfResponse {
+            val fake = object : java.net.HttpURLConnection(java.net.URL("https://example.invalid")) {
+                override fun connect() = Unit
+                override fun disconnect() = Unit
+                override fun usingProxy() = false
+                override fun getResponseCode(): Int {
+                    if (code == 0) throw java.net.SocketTimeoutException()
+                    return code
+                }
+                override fun getInputStream() = fixture.byteInputStream()
+            }
+            return client.readResponse(fake)
+        }
+        assertEquals(SncfResponse.Body(fixture), response(200))
+        assertEquals(SncfResponse.Unauthorized, response(401))
+        assertEquals(SncfResponse.Unauthorized, response(403))
+        assertEquals(SncfResponse.QuotaExceeded, response(429))
+        assertEquals(SncfResponse.Server, response(503))
+        assertEquals(SncfResponse.Offline, response(0))
+    }
+
+    @Test
+    fun `a train that left during the outage cannot reappear`() {
+        val clock = MutableClock(Instant.parse("2026-10-10T10:28:00Z"))
+        var answer: SncfResponse = trips
+        val source = SncfDepartureSource({ answer }, RequestBudget(), clock)
+        assertEquals(Status.Available, source.fetchTrip("a", "b").status)
+        clock.now = clock.now.plusSeconds(61)
+        answer = SncfResponse.Offline
+        assertEquals(Status.Stale, source.fetchTrip("a", "b").status)
+    }
+
     private val trips = SncfResponse.Body(requireNotNull(javaClass.getResource("/sncf/journeys.json")).readText())
 
     @Test
