@@ -10,6 +10,8 @@ sealed interface SncfResponse {
     data class Body(val json: String) : SncfResponse
     data object Unauthorized : SncfResponse
     data object QuotaExceeded : SncfResponse
+    data object Offline : SncfResponse
+    data object Server : SncfResponse
     data object Failed : SncfResponse
 }
 
@@ -41,10 +43,11 @@ class SncfClient(
                     SncfResponse.Body(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
                 HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN -> SncfResponse.Unauthorized
                 HTTP_TOO_MANY_REQUESTS -> SncfResponse.QuotaExceeded
+                in 500..599 -> SncfResponse.Server
                 else -> SncfResponse.Failed
             }
         } catch (_: IOException) {
-            SncfResponse.Failed
+            SncfResponse.Offline
         } finally {
             connection.disconnect()
         }

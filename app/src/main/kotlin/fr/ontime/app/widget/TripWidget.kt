@@ -54,6 +54,7 @@ import fr.ontime.app.Ink
 import fr.ontime.app.MainActivity
 import fr.ontime.app.Paper
 import fr.ontime.app.TimeFormat
+import fr.ontime.app.notice
 import fr.ontime.app.modeLabel
 import fr.ontime.domain.Departure
 import fr.ontime.domain.cancelledBefore
@@ -251,6 +252,13 @@ private fun WidgetBody(content: WidgetContent) {
 private fun ReadyBody(content: WidgetContent.Ready, wide: Boolean) {
     val update = content.update
     val options = content.options
+    update.degraded?.let { warning ->
+        if (update.upcoming.isEmpty() && update.tight.isEmpty()) {
+            Message(warning.notice() + " · ↻")
+            return
+        }
+        Text(warning.notice(), style = style(14, bold = true))
+    }
     val next = update.upcoming.firstOrNull()
     val tight = update.tight.firstOrNull()
     if (update.selection.status == Status.Empty && tight != null) {
@@ -290,7 +298,7 @@ private fun ReadyBody(content: WidgetContent.Ready, wide: Boolean) {
                 DepartureRow(departure, content.trip, options.leaveTime, tight = departure in update.tight)
             }
             Spacer(GlanceModifier.height(4.dp))
-            Text("Vérifié à ${TimeFormat.format(update.checkedAt)}", style = style(14))
+            if (update.degraded == null) Text("Vérifié à ${TimeFormat.format(update.checkedAt)}", style = style(14))
         }
         wide -> Row(
             modifier = GlanceModifier.fillMaxWidth().padding(top = 4.dp),

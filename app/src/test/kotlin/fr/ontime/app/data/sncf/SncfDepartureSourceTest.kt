@@ -54,4 +54,57 @@ class SncfDepartureSourceTest {
         val source = SncfDepartureSource({ SncfResponse.Body(body) }, RequestBudget(), MutableClock(start))
         assertEquals(Status.Empty, source.fetch("a").status)
     }
+
+    private val trips = SncfResponse.Body(requireNotNull(javaClass.getResource("/sncf/journeys.json")).readText())
+
+    @Test
+    fun `trip failures stay distinct and a successful retry clears the warning`() {
+        for ((failure, reason) in listOf(
+            SncfResponse.Unauthorized to Trouble.ACCESS,
+            SncfResponse.QuotaExceeded to Trouble.QUOTA,
+            SncfResponse.Offline to Trouble.NETWORK,
+            SncfResponse.Server to Trouble.SERVER,
+            SncfResponse.Failed to Trouble.REQUEST,
+            SncfResponse.Body("oops") to Trouble.INVALID,
+            SncfResponse.Body("""{"context":{"timezone":"Europe/Paris"},"journeys":{}}""") to Trouble.INVALID,
+        )) {
+            var response: SncfResponse = failure
+            val clock = MutableClock(start)
+            val source = SncfDepartureSource({ response }, RequestBudget(), clock)
+            assertEquals(reason, source.fetchTrip("a", "b").trouble)
+            response = trips
+            val ok = source.fetchTrip("a", "b")
+            assertEquals(Status.Available, ok.status)
+            assertEquals(null, ok.trouble)
+            response = failure
+            clock.now = start.plusSeconds(60)
+            val cached = source.fetchTrip("a", "b")
+            assertEquals(reason, cached.trouble)
+            assertEquals(start, cached.departures.single().fetchedAt)
+            assertEquals(Status.Error, source.fetchTrip("b", "a").status)
+            clock.now = start.plusSeconds(181)
+            assertEquals(Status.Stale, source.fetchTrip("a", "b").status)
+        }
+    }
+
+    @Test
+    fun `schedule fallback respects quota and does not invent cancellations`() {
+        val api = SncfApi { if ("base_schedule" in it) trips else SncfResponse.Server }
+        val source = SncfDepartureSource(api, RequestBudget(burst = 2), MutableClock(start))
+        val fallback = source.fetchTrip("a", "b")
+        assertEquals(true, fallback.theoretical)
+        assertEquals(false, fallback.departures.single().cancelled)
+        assertEquals(Trouble.LOCAL, source.fetchTrip("a", "b").trouble)
+    }
+
+    @Test
+    fun `empty successful trip clears the previous cache`() {
+        var response: SncfResponse = trips
+        val source = SncfDepartureSource({ response }, RequestBudget(), MutableClock(start))
+        source.fetchTrip("a", "b")
+        response = SncfResponse.Body("""{"context":{"timezone":"Europe/Paris"},"journeys":[]}""")
+        assertEquals(Status.Empty, source.fetchTrip("a", "b").status)
+        response = SncfResponse.Offline
+        assertEquals(emptyList(), source.fetchTrip("a", "b").departures)
+    }
 }

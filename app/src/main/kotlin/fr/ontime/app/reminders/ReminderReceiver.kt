@@ -52,7 +52,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val window = store.window(trip.id) ?: return
         val update = Transport.tripUpdate(context, trip, limit = 5) ?: return
         val now = Instant.now()
-        val chosen = if (update.selection.status == Status.Available) window.pickDeparture(update.upcoming, trip, ParisZone) else null
+        val chosen = if (update.degraded == null && update.selection.status == Status.Available) window.pickDeparture(update.upcoming, trip, ParisZone) else null
         if (chosen != null) {
             store.setPlanned(trip.id, chosen)
             scheduler.schedule(trip.id, ReminderScheduler.ACTION_NOTIFY, trip.reminderAt(chosen))
@@ -60,7 +60,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val closes = now.atZone(ParisZone).toLocalDate().atTime(window.end).atZone(ParisZone).toInstant()
         val retry = now.plus(RETRY_AFTER_ERROR)
-        if (update.selection.status == Status.Error && retry.isBefore(closes)) {
+        if ((update.degraded != null || update.selection.status == Status.Error) && retry.isBefore(closes)) {
             scheduler.schedule(trip.id, ReminderScheduler.ACTION_PLAN, retry)
         } else {
             scheduleNextWindow(trip, store, scheduler, now)
@@ -77,7 +77,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val label = TripLabels(context).get(trip.id)?.let(::shortLabel) ?: "Votre trajet"
         val update = Transport.tripUpdate(context, trip, limit = 5)
-        val fetched = update?.takeIf { it.selection.status == Status.Available || it.selection.status == Status.Empty }
+        val fetched = update?.takeIf { it.degraded == null && (it.selection.status == Status.Available || it.selection.status == Status.Empty) }
         val now = Instant.now()
         val notifier = DepartureNotifier(context)
         when (val decision = decideReminder(planned, trip, fetched?.departures, fetched?.upcoming.orEmpty(), now)) {

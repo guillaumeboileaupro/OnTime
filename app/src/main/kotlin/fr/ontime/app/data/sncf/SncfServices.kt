@@ -24,6 +24,7 @@ data class TripUpdate(
     val checkedAt: Instant,
     val departures: List<Departure> = emptyList(),
     val tight: List<Departure> = emptyList(),
+    val degraded: SncfSnapshot? = null,
 )
 
 /**
@@ -40,6 +41,7 @@ class SncfServices private constructor(apiKey: String, private val clock: Clock)
     fun tripUpdate(trip: TravelProfile, limit: Int = 3): TripUpdate {
         val fetched = departures.fetchTrip(trip.stopId, trip.destinationId)
         return buildTripUpdate(trip, fetched.status, fetched.departures, clock.instant(), limit)
+            .copy(degraded = fetched.takeIf { it.trouble != null })
     }
 
     companion object {
@@ -58,7 +60,6 @@ class SncfServices private constructor(apiKey: String, private val clock: Clock)
     }
 }
 
-private val MAX_DATA_AGE: Duration = Duration.ofMinutes(3)
 
 /** Selection and reachable departures of [trip] from any provider's answer. */
 fun buildTripUpdate(trip: TravelProfile, status: Status, departures: List<Departure>, now: Instant, limit: Int = 3): TripUpdate {

@@ -68,7 +68,9 @@ fun parseSncfJourneys(body: String, originStopAreaId: String, fetchedAt: Instant
 fun parseSncfTrains(body: String, originStopAreaId: String, fetchedAt: Instant): List<SncfTrain>? = runCatching {
     val root = JSONObject(body)
     val zone = ZoneId.of(root.getJSONObject("context").getString("timezone"))
-    val journeys = root.optJSONArray("journeys") ?: return@runCatching emptyList()
+    require(!root.has("error"))
+    if (!root.has("journeys")) return@runCatching emptyList()
+    val journeys = root.getJSONArray("journeys")
     val messages = disruptionMessages(root)
     buildList {
         for (index in 0 until journeys.length()) {

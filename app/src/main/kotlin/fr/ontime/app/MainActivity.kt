@@ -159,6 +159,7 @@ fun OnTimeApp(clock: Clock = Clock.systemUTC()) {
                             it.checkedAt,
                             cancelledBefore(it.departures, it.selection.departure, it.checkedAt),
                             it.tight,
+                            it.degraded,
                         )
                     } ?: HomeState.NoKey
                     delay(RefreshEvery.toMillis())
