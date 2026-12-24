@@ -58,3 +58,9 @@ Lire [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md),
 Skills canoniques dans `.agents/skills`, miroirs dans `.claude/skills`.
 Contexte commun : [PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md).
 Plan a cases : [TODO.md](TODO.md).
+
+## Indisponibilité des horaires SNCF
+
+L'application et les widgets distinguent les problèmes de connexion, les refus d'accès, les limites de requêtes et les réponses invalides. Le cache en mémoire ne conserve pour l'affichage dégradé que les départs futurs non supprimés du même trajet, vérifiés depuis trois minutes au plus. Il disparaît à la fermeture du processus. Si le serveur échoue ou renvoie des données invalides, OnTime peut afficher un horaire théorique identifié comme tel, dans la limite du budget partagé. Les rappels ne prennent pas ces données pour une confirmation en temps réel.
+
+Si la SNCF change les identifiants de ses gares, le trajet enregistré est réassocié par le nom exact des deux gares. Sans correspondance unique, OnTime demande de modifier le trajet.

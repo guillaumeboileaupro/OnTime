@@ -44,6 +44,11 @@ Lignes d'Azur des Alpes-Maritimes.
 - [x] Issue #2 : doublons, TLS, fraicheur et limites documentes
   (`docs/DATA_RELIABILITY.md`).
 
+- [x] Issue #28 : cause identifiee (identifiants de gare SNCF remplaces), trajets
+  reassocies par nom exact, verifie sur l'API reelle le 2026-12-24 (#29).
+- [ ] Issue #28 : retour des departs observe sur OPPO, appli et deux widgets.
+- [x] Issue #26 : train trop juste garde visible jusqu'a son depart (#27, tests).
+
 ## Trajets (issue #5)
 
 - [x] Trajet = gare de depart + destination, marche, marge; persistance stricte,

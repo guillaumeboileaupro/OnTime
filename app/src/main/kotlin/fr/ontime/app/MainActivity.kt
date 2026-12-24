@@ -159,8 +159,12 @@ fun OnTimeApp(clock: Clock = Clock.systemUTC()) {
                             it.checkedAt,
                             cancelledBefore(it.departures, it.selection.departure, it.checkedAt),
                             it.tight,
+                            it.degraded,
                         )
                     } ?: HomeState.NoKey
+                    // The refresh may have relinked the trip to renamed stations: reload it.
+                    val saved = (profileRepository.snapshot() as? ProfileSnapshot.Data)?.profiles?.firstOrNull { it.id == trip.id }
+                    if (saved != null && saved != trip) revision += 1
                     delay(RefreshEvery.toMillis())
                 }
             }
@@ -261,6 +265,7 @@ private fun AboutScreen() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("OnTime ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge)
         Text("Les horaires sont actualisés chaque minute.", style = MaterialTheme.typography.bodyLarge)
+        Text("Sources des horaires : SNCF et Lignes d'Azur.", style = MaterialTheme.typography.bodyLarge)
         Text("Votre position n'est jamais enregistrée.", style = MaterialTheme.typography.bodyLarge)
         Text("© 2026 Guillaume Boileau. Tous droits réservés.", style = MaterialTheme.typography.bodyMedium)
     }

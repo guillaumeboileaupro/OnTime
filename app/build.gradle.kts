@@ -20,8 +20,8 @@ android {
         applicationId = "fr.ontime.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Personal use only: a key embedded in an APK can be extracted.
         buildConfigField("String", "SNCF_API_KEY", "\"$sncfApiKey\"")

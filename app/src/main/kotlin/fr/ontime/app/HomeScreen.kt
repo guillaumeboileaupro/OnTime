@@ -22,6 +22,7 @@ import androidx.compose.ui.text.withStyle
 import fr.ontime.domain.Departure
 import fr.ontime.domain.HomeDepartureCalculator
 import fr.ontime.domain.Mode
+import fr.ontime.app.data.sncf.SncfSnapshot
 import fr.ontime.domain.Quality
 import fr.ontime.domain.Selection
 import fr.ontime.domain.Status
@@ -46,6 +47,7 @@ sealed interface HomeState {
         val cancelled: List<Departure> = emptyList(),
         /** Departures still leaving but too soon to make it from home (catchable if already on the way). */
         val tight: List<Departure> = emptyList(),
+        val degraded: SncfSnapshot? = null,
     ) : HomeState
 }
 
@@ -82,12 +84,18 @@ fun HomeScreen(
                 is HomeState.Ready -> {
                     state.cancelled.forEach { CancelledLine(it) }
                     state.tight.filterNot { it.departureAt.isBefore(clock.instant()) }.forEach { TightLine(it) }
-                    SelectionContent(state.selection, requireNotNull(trip), clock, options)
+                    val warning = state.degraded
+                    if (warning != null && state.selection.departure == null) {
+                        StateCard("Horaires non confirmés", warning.notice())
+                    } else {
+                        warning?.let { Text(it.notice(), style = MaterialTheme.typography.titleMedium) }
+                        SelectionContent(state.selection, requireNotNull(trip), clock, options, warning != null)
+                    }
                 }
             }
         }
         val next = (state as? HomeState.Ready)?.selection?.departure
-        if (next != null && trip != null && onRemind != null) {
+        if ((state as? HomeState.Ready)?.degraded == null && next != null && trip != null && onRemind != null) {
             val remindAt = trip.reminderAt(next)
             if (remindAt.isAfter(clock.instant())) {
                 Button(onClick = { onRemind(next) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -97,7 +105,8 @@ fun HomeScreen(
         }
         reminderNote?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
         if (state is HomeState.Ready) {
-            Text("Vérifié à ${TimeFormat.format(state.checkedAt)}", style = MaterialTheme.typography.labelMedium)
+            val label = if (state.degraded != null || state.selection.status in listOf(Status.Error, Status.Stale)) "Tentative à" else "Vérifié à"
+            Text("$label ${TimeFormat.format(state.checkedAt)}", style = MaterialTheme.typography.labelMedium)
             OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Actualiser", style = MaterialTheme.typography.labelLarge)
             }
@@ -111,9 +120,9 @@ fun HomeScreen(
 }
 
 @Composable
-private fun SelectionContent(selection: Selection, trip: TravelProfile, clock: Clock, options: DisplayOptions) {
+private fun SelectionContent(selection: Selection, trip: TravelProfile, clock: Clock, options: DisplayOptions, degraded: Boolean) {
     when (selection.status) {
-        Status.Available -> DepartureCard(requireNotNull(selection.departure), trip, clock, options)
+        Status.Available -> DepartureCard(requireNotNull(selection.departure), trip, clock, options, degraded)
         Status.Empty -> StateCard(
             "Aucun train à prendre",
             "Aucun train direct atteignable n'est annoncé pour ce trajet avec " +
@@ -125,13 +134,13 @@ private fun SelectionContent(selection: Selection, trip: TravelProfile, clock: C
         )
         Status.Error -> StateCard(
             "Horaires indisponibles",
-            "Impossible de joindre la SNCF. Vérifiez la connexion puis actualisez.",
+            "Impossible de confirmer les horaires. Réessayez plus tard.",
         )
     }
 }
 
 @Composable
-private fun DepartureCard(departure: Departure, trip: TravelProfile, clock: Clock, options: DisplayOptions) {
+private fun DepartureCard(departure: Departure, trip: TravelProfile, clock: Clock, options: DisplayOptions, degraded: Boolean) {
     val leave = HomeDepartureCalculator(clock).calculate(departure.departureAt, trip)
     // Same choice as the widget: countdown, leave time, or the departure time when both are off.
     val (heading, figure) = when {
@@ -163,7 +172,7 @@ private fun DepartureCard(departure: Departure, trip: TravelProfile, clock: Cloc
     departure.disruption?.let { Text("Cause : $it", style = MaterialTheme.typography.bodyMedium) }
     Text("Direction ${shortName(departure.destination)}", style = MaterialTheme.typography.bodyMedium)
     Text(
-        "${sourceLabel(departure.provider)} · ${qualityLabel(departure.quality)} · ${walkAndMargin(trip)}",
+        "${sourceLabel(departure.provider)} · ${if (degraded) "Non confirmé" else qualityLabel(departure.quality)} · ${walkAndMargin(trip)}",
         style = MaterialTheme.typography.bodyMedium,
     )
 }
@@ -217,4 +226,15 @@ private fun qualityLabel(quality: Quality) = when (quality) {
     Quality.Realtime -> "Horaire en temps réel"
     Quality.Scheduled -> "Horaire prévu (sans temps réel)"
     Quality.Estimated -> "Horaire estimé"
+}
+
+internal fun SncfSnapshot.notice(): String {
+    val label = requireNotNull(trouble).label
+    val time = departures.firstOrNull()?.fetchedAt ?: lastSuccess ?: return label
+    val source = when {
+        theoretical -> "Théorique"
+        departures.isNotEmpty() -> "Cache"
+        else -> "Dernier succès"
+    }
+    return "$label · $source ${TimeFormat.format(time)}"
 }

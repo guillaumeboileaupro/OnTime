@@ -20,7 +20,8 @@
   dans l'horaire prevu, absents du temps reel et du tableau des departs). L'appli
   compare donc `/journeys` temps reel et horaire prevu (`base_schedule`, mis en
   cache 10 min) : un train prevu absent du temps reel, dans la periode couverte,
-  est affiche « supprime ». Retard = depart reel - `base_departure_date_time`;
+  est affiche « supprime ». Les trains sont compares par `trip_short_name`
+  (depuis le 2026-12-24, `headsign` n'est plus un numero). Retard = depart reel - `base_departure_date_time`;
   cause lue dans les `disruptions` liees a la section.
 - Lignes d'Azur : courses `CANCELED` et arrets `SKIPPED` (depart ou arrivee)
   affiches supprimes; le flux ne publie pas l'horaire prevu, donc pas de retard

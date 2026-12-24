@@ -68,7 +68,13 @@ fun parseSncfJourneys(body: String, originStopAreaId: String, fetchedAt: Instant
 fun parseSncfTrains(body: String, originStopAreaId: String, fetchedAt: Instant): List<SncfTrain>? = runCatching {
     val root = JSONObject(body)
     val zone = ZoneId.of(root.getJSONObject("context").getString("timezone"))
-    val journeys = root.optJSONArray("journeys") ?: return@runCatching emptyList()
+    if (root.has("error")) {
+        // "No direct train" is an HTTP 200 answer carrying this error, not a malformed body.
+        require(navitiaErrorId(body) == "no_solution")
+        return@runCatching emptyList()
+    }
+    if (!root.has("journeys")) return@runCatching emptyList()
+    val journeys = root.getJSONArray("journeys")
     val messages = disruptionMessages(root)
     buildList {
         for (index in 0 until journeys.length()) {
@@ -96,7 +102,8 @@ fun parseSncfTrains(body: String, originStopAreaId: String, fetchedAt: Instant):
                     ?.let { localInstant(it, zone) },
                 disruption = links.ids("disruption").firstNotNullOfOrNull { messages[it] },
             )
-            add(SncfTrain(display.optString("headsign"), departure))
+            // The headsign used to be the train number; it is now the destination shared by many trains.
+            add(SncfTrain(display.optString("trip_short_name").ifBlank { display.optString("headsign") }, departure))
         }
     }.distinctBy { it.departure.journeyId } // a train listed twice is shown once
 }.getOrNull()
@@ -115,6 +122,10 @@ fun mergeCancellations(realtime: List<SncfTrain>, timetable: List<SncfTrain>): L
         .map { it.departure.copy(cancelled = true, scheduledAt = it.departure.departureAt) }
     return (realtime.map { it.departure } + removed).sortedBy { it.departureAt }
 }
+
+/** Identifier of the error object of a Navitia answer, or null without a readable one. */
+internal fun navitiaErrorId(body: String): String? =
+    runCatching { JSONObject(body).getJSONObject("error").getString("id") }.getOrNull()
 
 private fun disruptionMessages(root: JSONObject): Map<String, String> {
     val disruptions = root.optJSONArray("disruptions") ?: return emptyMap()
