@@ -1,18 +1,15 @@
 # OnTime - plan a cases
 
-## Charge restante - 24 decembre 2026
+Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
+(dev/CI sous Linux), reseaux SNCF et Lignes d'Azur des Alpes-Maritimes.
 
-Estimation de finalisation du perimetre actuel : **1-2 h de travail actif**, hors temps d'attente et recette materielle. Ne pas ajouter de nouvelles fonctionnalites.
+## A faire maintenant
 
-- Verifier et terminer les correctifs de la PR #27 (main) puis de la PR #29 (dependante de #27) concernant les departs SNCF et les echecs de mise a jour.
-- Qualifier les horaires et le widget sur le candidat retenu ; distinguer CI/emulateur et observation sur telephone reel.
-- Verifier la distribution et les notes de version ; attendre l'accord du proprietaire avant fusion ou release.
-
-Les cases historiques ci-dessous ne sont pas modifiees. L'estimation est provisoire et ne constitue pas une preuve de recette.
-
-Etat au 2026-10-10. PRs empilees non mergees : #12 -> #13 -> #15 -> #16 -> #17
--> #18 -> #19 -> #20. Cible : Android (dev/CI sous Linux), reseaux SNCF et
-Lignes d'Azur des Alpes-Maritimes.
+- [ ] PR #32 (version 0.3.1, widgets) : CI verte, revue independante, puis merge
+  decide par Guillaume.
+- [ ] Verifier les deux widgets sur OPPO avec la 0.3.1.
+- [ ] Installer la 0.3.1 sur le Fairphone (non detecte en USB le 2026-12-24).
+- [ ] Publier la 0.3.1, avec accord de Guillaume.
 
 ## Socle
 
@@ -43,10 +40,11 @@ Lignes d'Azur des Alpes-Maritimes.
 - [ ] Trains supprimes et code 429 observes sur donnees reelles.
 - [x] Issue #2 : doublons, TLS, fraicheur et limites documentes
   (`docs/DATA_RELIABILITY.md`).
-
 - [x] Issue #28 : cause identifiee (identifiants de gare SNCF remplaces), trajets
-  reassocies par nom exact, verifie sur l'API reelle le 2026-12-24 (#29).
-- [ ] Issue #28 : retour des departs observe sur OPPO, appli et deux widgets.
+  reassocies par nom exact, verifie sur l'API reelle le 2026-12-24 (#29, #31).
+- [x] Issue #28 : departs temps reel observes sur l'accueil de l'OPPO (0.3.0,
+  2026-12-24).
+- [ ] Issue #28 : retour des departs observe dans les deux widgets.
 - [x] Issue #26 : train trop juste garde visible jusqu'a son depart (#27, tests).
 
 ## Trajets (issue #5)
@@ -61,6 +59,10 @@ Lignes d'Azur des Alpes-Maritimes.
 
 - [x] Premier widget Glance par trajet, configuration a l'ajout (#19).
 - [x] Widget refait : compte a rebours natif, tailles 2x2 et 4x2.
+- [x] Widgets bloques sur « Limite locale atteinte » (vu sur OPPO en 0.3.0) :
+  reponse partagee 30 s, ⏱/⌂ sans nouvel appel, nouvel essai automatique (#32,
+  tests unitaires).
+- [ ] Origine des appels ayant epuise la limite locale confirmee sur appareil.
 - [ ] Nouveau widget valide par Guillaume.
 - [ ] Ajout, redimensionnement, deux instances et ecran eteint observes sur OPPO.
 
@@ -77,9 +79,10 @@ Lignes d'Azur des Alpes-Maritimes.
 - [x] Installations et mises a jour observees sur OPPO.
 - [x] Procedure de release et attribution documentees (`docs/ANDROID_BUILD.md`);
   construction verifiee depuis un clone neuf sans `local.properties`.
-- [ ] Premiere release, avec accord de Guillaume.
+- [x] Premiere pre-version publiee : `v0.3.0`, APK sans cle SNCF (2026-12-24).
+- [ ] Premiere version stable, apres recette sur appareil et accord de Guillaume.
 - [x] PRs #12 a #20 mergees par Guillaume (dans leurs branches empilees).
-- [ ] PR #22 : amener l'ensemble dans `main`.
+- [x] PR #22 : ensemble amene dans `main`.
 
 Ne cocher qu'avec preuve et reference de commit/PR. Revue/CI/appareil sont des
 criteres distincts. Aucun merge ou publication automatique.
