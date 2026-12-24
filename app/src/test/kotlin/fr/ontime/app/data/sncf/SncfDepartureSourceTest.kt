@@ -161,12 +161,31 @@ class SncfDepartureSourceTest {
     }
 
     @Test
+    fun `surfaces refreshing together share one answer but never a failure`() {
+        var calls = 0
+        var answer: SncfResponse = SncfResponse.Offline
+        val clock = MutableClock(start)
+        val source = SncfDepartureSource({ calls++; answer }, RequestBudget(), clock)
+        repeat(2) { source.fetchTrip("a", "b") }
+        assertEquals(2, calls)
+        answer = trips
+        repeat(5) { assertEquals(Status.Available, source.fetchTrip("a", "b").status) }
+        assertEquals(4, calls) // real time + timetable, once
+        clock.now = start.plusSeconds(31)
+        source.fetchTrip("a", "b")
+        assertEquals(5, calls)
+    }
+
+    @Test
     fun `empty successful trip clears the previous cache`() {
         var response: SncfResponse = trips
-        val source = SncfDepartureSource({ response }, RequestBudget(), MutableClock(start))
+        val clock = MutableClock(start)
+        val source = SncfDepartureSource({ response }, RequestBudget(), clock)
         source.fetchTrip("a", "b")
+        clock.now = start.plusSeconds(31)
         response = SncfResponse.Body("""{"context":{"timezone":"Europe/Paris"},"journeys":[]}""")
         assertEquals(Status.Empty, source.fetchTrip("a", "b").status)
+        clock.now = start.plusSeconds(62)
         response = SncfResponse.Offline
         assertEquals(emptyList(), source.fetchTrip("a", "b").departures)
     }
