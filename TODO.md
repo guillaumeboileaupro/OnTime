@@ -5,11 +5,10 @@ Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
 
 ## A faire maintenant
 
-- [ ] PR #32 (version 0.3.1, widgets) : CI verte, revue independante, puis merge
-  decide par Guillaume.
-- [ ] Verifier les deux widgets sur OPPO avec la 0.3.1.
+- [x] PR #32 (version 0.3.1, widgets) : revue Codex sans constat sur `1a0b78f`,
+  merge et publication demandes par Guillaume.
+- [x] Widgets verifies par Guillaume sur OPPO avec la 0.3.1 (2026-12-24).
 - [ ] Installer la 0.3.1 sur le Fairphone (non detecte en USB le 2026-12-24).
-- [ ] Publier la 0.3.1, avec accord de Guillaume.
 
 ## Socle
 
@@ -44,7 +43,7 @@ Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
   reassocies par nom exact, verifie sur l'API reelle le 2026-12-24 (#29, #31).
 - [x] Issue #28 : departs temps reel observes sur l'accueil de l'OPPO (0.3.0,
   2026-12-24).
-- [ ] Issue #28 : retour des departs observe dans les deux widgets.
+- [x] Issue #28 : widgets de nouveau fonctionnels, confirme par Guillaume (0.3.1).
 - [x] Issue #26 : train trop juste garde visible jusqu'a son depart (#27, tests).
 
 ## Trajets (issue #5)
@@ -63,7 +62,7 @@ Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
   reponse partagee 30 s, ⏱/⌂ sans nouvel appel, nouvel essai automatique (#32,
   tests unitaires).
 - [ ] Origine des appels ayant epuise la limite locale confirmee sur appareil.
-- [ ] Nouveau widget valide par Guillaume.
+- [x] Nouveau widget valide par Guillaume (0.3.1, 2026-12-24).
 - [ ] Ajout, redimensionnement, deux instances et ecran eteint observes sur OPPO.
 
 ## Rappels (issue #7)
