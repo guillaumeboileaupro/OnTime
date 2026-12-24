@@ -1,5 +1,15 @@
 # OnTime - plan a cases
 
+## Charge restante - 24 decembre 2026
+
+Estimation de finalisation du perimetre actuel : **1-2 h de travail actif**, hors temps d'attente et recette materielle. Ne pas ajouter de nouvelles fonctionnalites.
+
+- Verifier et terminer les correctifs de la PR #27 (main) puis de la PR #29 (dependante de #27) concernant les departs SNCF et les echecs de mise a jour.
+- Qualifier les horaires et le widget sur le candidat retenu ; distinguer CI/emulateur et observation sur telephone reel.
+- Verifier la distribution et les notes de version ; attendre l'accord du proprietaire avant fusion ou release.
+
+Les cases historiques ci-dessous ne sont pas modifiees. L'estimation est provisoire et ne constitue pas une preuve de recette.
+
 Etat au 2026-10-10. PRs empilees non mergees : #12 -> #13 -> #15 -> #16 -> #17
 -> #18 -> #19 -> #20. Cible : Android (dev/CI sous Linux), reseaux SNCF et
 Lignes d'Azur des Alpes-Maritimes.
