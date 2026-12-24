@@ -69,7 +69,8 @@ Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
 
 - [x] Creneaux reguliers + rappel ponctuel, alerte 5 min avant, retard/suppression
   geres, replanification au redemarrage, logique testee (#20).
-- [ ] Notification reelle observee sur OPPO : ecran eteint, Doze, economie d'energie.
+- [x] Notification reelle recue sur OPPO, ecran eteint, confirme par Guillaume (0.3.1).
+- [ ] Notification verifiee en Doze prolonge et en economie d'energie.
 
 ## CI et distribution (issue #8)
 
@@ -80,7 +81,7 @@ Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
   construction verifiee depuis un clone neuf sans `local.properties`.
 - [x] Premiere pre-version publiee : `v0.3.0`, APK sans cle SNCF (2026-12-24).
 - [x] Premiere version stable publiee : `v0.3.1`, accueil et widgets verifies sur
-  OPPO, accord de Guillaume (2026-12-24). Rappels ecran eteint encore a verifier.
+  OPPO, accord de Guillaume (2026-12-24).
 - [x] PRs #12 a #20 mergees par Guillaume (dans leurs branches empilees).
 - [x] PR #22 : ensemble amene dans `main`.
 
