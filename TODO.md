@@ -8,7 +8,7 @@ Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
 - [x] PR #32 (version 0.3.1, widgets) : revue Codex sans constat sur `1a0b78f`,
   merge et publication demandes par Guillaume.
 - [x] Widgets verifies par Guillaume sur OPPO avec la 0.3.1 (2026-12-24).
-- [ ] Installer la 0.3.1 sur le Fairphone (non detecte en USB le 2026-12-24).
+- [x] 0.3.1 installee sur le Fairphone, confirme par Guillaume (2026-12-24).
 
 ## Socle
 
@@ -79,7 +79,8 @@ Etat au 2026-12-24. `main` contient #27, #29 (via #31) et #30. Cible : Android
 - [x] Procedure de release et attribution documentees (`docs/ANDROID_BUILD.md`);
   construction verifiee depuis un clone neuf sans `local.properties`.
 - [x] Premiere pre-version publiee : `v0.3.0`, APK sans cle SNCF (2026-12-24).
-- [ ] Premiere version stable, apres recette sur appareil et accord de Guillaume.
+- [x] Premiere version stable publiee : `v0.3.1`, accueil et widgets verifies sur
+  OPPO, accord de Guillaume (2026-12-24). Rappels ecran eteint encore a verifier.
 - [x] PRs #12 a #20 mergees par Guillaume (dans leurs branches empilees).
 - [x] PR #22 : ensemble amene dans `main`.
 
