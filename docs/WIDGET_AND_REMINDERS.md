@@ -21,6 +21,12 @@ ligne « ⚡ juste » dans le tableau 4x3, ligne « ⚡ HH:mm trop juste » en 4
 quand la place le permet, et en titre si plus aucun train n'est atteignable. Le
 widget se rafraichit juste apres ce depart. Les rappels l'ignorent.
 
+Quota : une reponse SNCF de moins de 30 s est partagee entre accueil, widgets et
+rappels; ⏱ et ⌂ redessinent sans nouvel appel tant que la session du widget est
+active. Un widget en echec reessaie seul apres 2 min (limite locale) ou 5 min
+(reseau, serveur), telephone eveille; pas pour un acces refuse, un quota SNCF
+atteint ou une gare introuvable.
+
 ## Rappels (issue #7)
 
 - Choix de Guillaume : creneaux reguliers par trajet (jours + plage horaire de

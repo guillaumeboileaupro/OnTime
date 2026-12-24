@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -63,10 +64,12 @@ import fr.ontime.app.data.SharedPreferencesProfileRepository
 import fr.ontime.app.data.TripLabels
 import fr.ontime.app.data.Transport
 import fr.ontime.app.data.sncf.TripUpdate
+import fr.ontime.app.data.sncf.Trouble
 import fr.ontime.app.shortLabel
 import fr.ontime.domain.ProfileSnapshot
 import fr.ontime.domain.Status
 import fr.ontime.domain.TravelProfile
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -107,6 +110,7 @@ class TripWidget : GlanceAppWidget() {
                     loadedVersion = version
                 }
             }
+            currentState(DISPLAY_KEY) // a display change redraws without asking the network again
             val options = DisplaySettings(context).read()
             WidgetBody((content as? WidgetContent.Ready)?.copy(options = options) ?: content)
         }
@@ -133,7 +137,10 @@ class TripWidget : GlanceAppWidget() {
         (content as? WidgetContent.Ready)?.let { ready ->
             val leaveNext = ready.update.upcoming.firstOrNull()?.let { ready.trip.leaveAt(it) }
             val tightGone = ready.update.tight.firstOrNull()?.departureAt
-            listOfNotNull(leaveNext, tightGone).minOrNull()?.let { WidgetRefreshAlarm.schedule(context, it.plusSeconds(60)) }
+            // A failed refresh is retried soon instead of staying on screen until the next periodic one.
+            val retry = retryDelay(ready.update)?.let { ready.update.checkedAt.plus(it) }
+            listOfNotNull(leaveNext?.plusSeconds(60), tightGone?.plusSeconds(60), retry).minOrNull()
+                ?.let { WidgetRefreshAlarm.schedule(context, it) }
         }
         return content
     }
@@ -141,19 +148,33 @@ class TripWidget : GlanceAppWidget() {
     companion object {
         val TRIP_KEY = stringPreferencesKey("trip_id")
         private val VERSION_KEY = longPreferencesKey("version")
+        private val DISPLAY_KEY = longPreferencesKey("display")
 
         /** Reloads [ids] (every OnTime widget by default) even while their session is alive. */
-        suspend fun refreshAll(context: Context, ids: List<GlanceId>? = null) {
+        suspend fun refreshAll(context: Context, ids: List<GlanceId>? = null) = bump(context, ids, VERSION_KEY)
+
+        /** Applies the display settings to every widget; a live session keeps the times it already has. */
+        suspend fun redrawAll(context: Context) = bump(context, null, DISPLAY_KEY)
+
+        private suspend fun bump(context: Context, ids: List<GlanceId>?, key: Preferences.Key<Long>) {
             val targets = ids ?: GlanceAppWidgetManager(context).getGlanceIds(TripWidget::class.java)
             val version = System.currentTimeMillis()
             targets.forEach { id ->
                 updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { preferences ->
-                    preferences.toMutablePreferences().apply { this[VERSION_KEY] = version }
+                    preferences.toMutablePreferences().apply { this[key] = version }
                 }
                 TripWidget().update(context, id)
             }
         }
     }
+}
+
+/** When to retry a failed refresh by itself; null when it succeeded or waiting cannot fix it. */
+internal fun retryDelay(update: TripUpdate): Duration? = when (update.degraded?.trouble) {
+    Trouble.LOCAL -> Duration.ofMinutes(2)
+    Trouble.NETWORK, Trouble.SERVER, Trouble.INVALID, Trouble.REQUEST -> Duration.ofMinutes(5)
+    Trouble.ACCESS, Trouble.QUOTA, Trouble.STATION -> null
+    null -> Duration.ofMinutes(5).takeIf { update.selection.status == Status.Error || update.selection.status == Status.Stale }
 }
 
 /** 2x2 widget (resizable). */
@@ -177,7 +198,7 @@ class ToggleCountdown : ActionCallback {
         val settings = DisplaySettings(context)
         val options = settings.read()
         settings.write(options.copy(countdown = !options.countdown))
-        TripWidget.refreshAll(context)
+        TripWidget.redrawAll(context)
     }
 }
 
@@ -187,7 +208,7 @@ class ToggleLeaveTime : ActionCallback {
         val settings = DisplaySettings(context)
         val options = settings.read()
         settings.write(options.copy(leaveTime = !options.leaveTime))
-        TripWidget.refreshAll(context)
+        TripWidget.redrawAll(context)
     }
 }
 

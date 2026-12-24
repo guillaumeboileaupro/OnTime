@@ -51,12 +51,16 @@ class SncfDepartureSource(
     /**
      * Next direct trains from [originId] to [destinationId], with arrival times,
      * delays and cancellations. The timetable used to spot removed trains is
-     * reused for [TIMETABLE_REUSE] to spare the daily quota.
+     * reused for [TIMETABLE_REUSE] to spare the daily quota, and an answer younger
+     * than [SHARED_ANSWER] serves the home screen, widgets and reminders alike.
      */
     @Synchronized
     fun fetchTrip(originId: String, destinationId: String): SncfSnapshot {
         val key = "$originId>$destinationId"
         val now = clock.instant()
+        successes[key]?.let { last ->
+            if (Duration.between(last, now) in Duration.ZERO..SHARED_ANSWER) return available(cache[key].orEmpty())
+        }
         if (!budget.tryAcquire(now)) return degraded(key, now, Trouble.LOCAL)
         val response = journeys(api, originId, destinationId, "realtime", REALTIME_COUNT)
         val realtime = (response as? SncfResponse.Body)?.let { parseSncfTrains(it.json, originId, now) }
@@ -139,6 +143,7 @@ class SncfDepartureSource(
     private companion object {
         const val REALTIME_COUNT = 6
         const val TIMETABLE_COUNT = 10
+        val SHARED_ANSWER: Duration = Duration.ofSeconds(30)
         val TIMETABLE_REUSE: java.time.Duration = java.time.Duration.ofMinutes(10)
     }
 

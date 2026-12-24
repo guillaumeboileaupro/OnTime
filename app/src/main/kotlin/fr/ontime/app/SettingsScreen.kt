@@ -35,7 +35,7 @@ fun SettingsScreen() {
     fun change(updated: DisplayOptions) {
         options = updated
         settings.write(updated)
-        scope.launch { TripWidget.refreshAll(context) }
+        scope.launch { TripWidget.redrawAll(context) }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
