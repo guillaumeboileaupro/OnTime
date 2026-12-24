@@ -58,7 +58,7 @@ class SncfDepartureSourceTest {
     @Test
     fun `HTTP errors and timeout retain their causes without network access`() {
         val client = SncfClient("fixture")
-        fun response(code: Int): SncfResponse {
+        fun response(code: Int, error: String? = null): SncfResponse {
             val fake = object : java.net.HttpURLConnection(java.net.URL("https://example.invalid")) {
                 override fun connect() = Unit
                 override fun disconnect() = Unit
@@ -68,6 +68,7 @@ class SncfDepartureSourceTest {
                     return code
                 }
                 override fun getInputStream() = fixture.byteInputStream()
+                override fun getErrorStream() = error?.byteInputStream()
             }
             return client.readResponse(fake)
         }
@@ -77,6 +78,9 @@ class SncfDepartureSourceTest {
         assertEquals(SncfResponse.QuotaExceeded, response(429))
         assertEquals(SncfResponse.Server, response(503))
         assertEquals(SncfResponse.Offline, response(0))
+        assertEquals(SncfResponse.UnknownStop, response(404, """{"error":{"id":"unknown_object","message":"not valid"}}"""))
+        assertEquals(SncfResponse.Failed, response(404, """{"error":{"id":"date_out_of_bounds"}}"""))
+        assertEquals(SncfResponse.Failed, response(404))
     }
 
     @Test
@@ -100,6 +104,7 @@ class SncfDepartureSourceTest {
             SncfResponse.Offline to Trouble.NETWORK,
             SncfResponse.Server to Trouble.SERVER,
             SncfResponse.Failed to Trouble.REQUEST,
+            SncfResponse.UnknownStop to Trouble.STATION,
             SncfResponse.Body("oops") to Trouble.INVALID,
             SncfResponse.Body("""{"context":{"timezone":"Europe/Paris"},"journeys":{}}""") to Trouble.INVALID,
         )) {
@@ -130,6 +135,29 @@ class SncfDepartureSourceTest {
         assertEquals(true, fallback.theoretical)
         assertEquals(false, fallback.departures.single().cancelled)
         assertEquals(Trouble.LOCAL, source.fetchTrip("a", "b").trouble)
+    }
+
+    @Test
+    fun `an outage refreshes a timetable too old for the theoretical fallback`() {
+        val clock = MutableClock(start)
+        var realtime: SncfResponse = trips
+        val source = SncfDepartureSource({ if ("base_schedule" in it) trips else realtime }, RequestBudget(), clock)
+        source.fetchTrip("a", "b")
+        realtime = SncfResponse.Server
+        clock.now = start.plusSeconds(240)
+        val fallback = source.fetchTrip("a", "b")
+        assertEquals(true, fallback.theoretical)
+        assertEquals(clock.now, fallback.departures.single().fetchedAt)
+    }
+
+    @Test
+    fun `no direct train is an empty answer and not an invalid one`() {
+        val body = """{"error":{"id":"no_solution","message":"no solution"},"context":{"timezone":"Europe/Paris"}}"""
+        val answer = SncfDepartureSource({ SncfResponse.Body(body) }, RequestBudget(), MutableClock(start)).fetchTrip("a", "b")
+        assertEquals(Status.Empty, answer.status)
+        assertEquals(null, answer.trouble)
+        val other = SncfResponse.Body(body.replace("no_solution", "internal_error"))
+        assertEquals(Trouble.INVALID, SncfDepartureSource({ other }, RequestBudget(), MutableClock(start)).fetchTrip("a", "b").trouble)
     }
 
     @Test

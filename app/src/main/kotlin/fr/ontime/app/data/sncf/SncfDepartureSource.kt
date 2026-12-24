@@ -15,6 +15,7 @@ enum class Trouble(val label: String) {
     SERVER("Service SNCF indisponible"),
     REQUEST("Requête SNCF refusée"),
     INVALID("Réponse SNCF invalide"),
+    STATION("Gare introuvable, modifiez le trajet"),
 }
 
 data class SncfSnapshot(
@@ -65,13 +66,14 @@ class SncfDepartureSource(
                 SncfResponse.QuotaExceeded -> Trouble.QUOTA
                 SncfResponse.Offline -> Trouble.NETWORK
                 SncfResponse.Server -> Trouble.SERVER
+                SncfResponse.UnknownStop -> Trouble.STATION
                 SncfResponse.Failed -> Trouble.REQUEST
                 is SncfResponse.Body -> Trouble.INVALID
             }
             val cached = degraded(key, now, cause)
             if (cached.departures.isNotEmpty() || cause !in listOf(Trouble.SERVER, Trouble.INVALID)) return cached
             // Only use a fresh, budgeted schedule. Never infer cancellations from a failed request.
-            val schedule = timetable(api, originId, destinationId, now).orEmpty()
+            val schedule = timetable(api, originId, destinationId, now, MAX_DATA_AGE).orEmpty()
                 .map { it.departure }
                 .filter { it.departureAt > now && Duration.between(it.fetchedAt, now) in Duration.ZERO..MAX_DATA_AGE }
             return if (schedule.isEmpty()) cached else cached.copy(
@@ -102,9 +104,15 @@ class SncfDepartureSource(
 
     private val timetables = mutableMapOf<String, Pair<java.time.Instant, List<SncfTrain>>>()
 
-    private fun timetable(api: SncfApi, originId: String, destinationId: String, now: java.time.Instant): List<SncfTrain>? {
+    private fun timetable(
+        api: SncfApi,
+        originId: String,
+        destinationId: String,
+        now: Instant,
+        reuse: Duration = TIMETABLE_REUSE,
+    ): List<SncfTrain>? {
         val key = "$originId>$destinationId"
-        timetables[key]?.takeIf { java.time.Duration.between(it.first, now) < TIMETABLE_REUSE }?.let { return it.second }
+        timetables[key]?.takeIf { Duration.between(it.first, now) <= reuse }?.let { return it.second }
         if (!budget.tryAcquire(now)) return timetables[key]?.second
         val trains = (journeys(api, originId, destinationId, "base_schedule", TIMETABLE_COUNT) as? SncfResponse.Body)
             ?.let { parseSncfTrains(it.json, originId, now) } ?: return null

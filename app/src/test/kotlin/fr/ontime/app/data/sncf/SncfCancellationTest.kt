@@ -30,6 +30,17 @@ class SncfCancellationTest {
     }
 
     @Test
+    fun `trains sharing a destination headsign are told apart by their number`() {
+        fun named(number: String, dep: String) =
+            journey(number, dep).replace("\"headsign\":\"$number\"", "\"headsign\":\"Terminus\",\"trip_short_name\":\"$number\"")
+        val realtime = assertNotNull(parseSncfTrains(body(named("1", "20261010T153100"), named("3", "20261010T161500")), "a", fetchedAt))
+        val timetable = assertNotNull(
+            parseSncfTrains(body(named("1", "20261010T153100"), named("2", "20261010T160000"), named("3", "20261010T161500")), "a", fetchedAt),
+        )
+        assertEquals(listOf(false, true, false), mergeCancellations(realtime, timetable).map { it.cancelled })
+    }
+
+    @Test
     fun `a timetabled train missing from real time is cancelled, only inside the covered period`() {
         val realtime = assertNotNull(parseSncfTrains(body(journey("1", "20261010T153100"), journey("3", "20261010T161500")), "a", fetchedAt))
         val timetable = assertNotNull(

@@ -12,6 +12,8 @@ sealed interface SncfResponse {
     data object QuotaExceeded : SncfResponse
     data object Offline : SncfResponse
     data object Server : SncfResponse
+    /** A stop identifier the API no longer knows. */
+    data object UnknownStop : SncfResponse
     data object Failed : SncfResponse
 }
 
@@ -51,6 +53,10 @@ class SncfClient(
                     SncfResponse.Body(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
                 HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN -> SncfResponse.Unauthorized
                 HTTP_TOO_MANY_REQUESTS -> SncfResponse.QuotaExceeded
+                HttpURLConnection.HTTP_NOT_FOUND -> {
+                    val body = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    if (navitiaErrorId(body) == "unknown_object") SncfResponse.UnknownStop else SncfResponse.Failed
+                }
                 in 500..599 -> SncfResponse.Server
                 else -> SncfResponse.Failed
             }

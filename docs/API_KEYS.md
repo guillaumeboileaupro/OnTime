@@ -85,6 +85,14 @@ lus par le parseur presents, 4 departs `realtime` dont deux retards (+20 et
 observes : 429 (quota) et la representation d'un train supprime
 (`NO_SERVICE`) dans `/departures`.
 
+Appel reel du 2026-12-24 : la SNCF a remplace les identifiants de gare.
+`stop_area:SNCF:87756056` renvoie HTTP 404 `unknown_object`; Nice-Ville est
+`stop_area:SNC:FR::LMU:6c1a3b10-cb0a-11e8-8bfa-f784c1c7c611:` (deux-points final
+compris). Le code UIC n'est plus publie ni cherchable : `StationRepair` reassocie
+donc les trajets par nom exact. `headsign` contient maintenant la destination et
+`trip_short_name` le numero de train. Un trajet sans train direct renvoie HTTP 200
+avec `error.id` = `no_solution`.
+
 ### Gare la plus proche et marche
 
 Bouton « Gare la plus proche et marche » de l'ecran des profils, a la demande :
